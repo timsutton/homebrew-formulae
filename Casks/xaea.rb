@@ -1,6 +1,6 @@
 cask "xaea" do
-  version "0.2.2"
-  sha256 "45e55bd72d220f3d33b43ba2c3409738420c417b462e16348e428deb504449dd"
+  version "0.3.0"
+  sha256 "246074d8428bc7072993abbd088c61ec6c3f9af32096b3cedf5e19abde9c2252"
 
   url "https://github.com/timsutton/xaea/releases/download/v#{version}/xaea_#{version}_darwin_universal.tar.gz"
   name "xaea"
