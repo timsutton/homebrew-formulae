@@ -1,14 +1,26 @@
 class Pngout < Formula
-  desc "Binary OS X port of Ken Silverman's PNGOUT by Jonathon Fowler"
+  desc "Jonathon Fowler's port of Ken Silverman's PNGOUT"
   homepage "https://www.jonof.id.au/kenutils.html"
-  url "https://www.jonof.id.au/files/kenutils/pngout-20230322-mac.zip"
-  sha256 "2e3eb79345206040ae3a0d0d0ecfe9ad01d92fe5002b8a1676a65632a56840e1"
+
+  if OS.mac?
+    url "https://www.jonof.id.au/files/kenutils/pngout-20230322-mac.zip"
+    sha256 "2e3eb79345206040ae3a0d0d0ecfe9ad01d92fe5002b8a1676a65632a56840e1"
+  else
+    url "https://www.jonof.id.au/files/kenutils/pngout-20200115-linux.tar.gz"
+    sha256 "ac38bba6f0de29033de866538c3afa64341319b695bbe388efbc5fd9e830e928"
+  end
 
   def install
-    bin.install "pngout"
+    if OS.mac?
+      bin.install "pngout"
+    else
+      arch = Hardware::CPU.arm? ? "aarch64" : "amd64"
+      bin.install "#{arch}/pngout"
+    end
   end
 
   test do
     system bin/"pngout", "-force", test_fixtures("test.png"), "out.png"
+    assert_path_exists testpath/"out.png"
   end
 end

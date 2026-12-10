@@ -6,6 +6,8 @@ class Smctemp < Formula
   license "GPL-2.0-only"
   head "https://github.com/narugit/smctemp.git", branch: "main"
 
+  depends_on :macos
+
   def install
     Dir.chdir buildpath do
       system "make", "smctemp"
@@ -15,8 +17,11 @@ class Smctemp < Formula
 
   test do
     assert_equal version.to_s, shell_output("#{bin}/smctemp -v").strip
-    current_temp = shell_output("#{bin}/smctemp -c").strip
-    assert_equal true, current_temp.to_f > 20
-    assert_equal true, current_temp.to_f < 100
+    # Virtual machines do not expose the physical SMC temperature sensors.
+    unless Hardware::CPU.virtualized?
+      current_temp = shell_output("#{bin}/smctemp -c").to_f
+      assert_operator current_temp, :>, 20
+      assert_operator current_temp, :<, 100
+    end
   end
 end
