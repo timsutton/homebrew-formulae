@@ -6,8 +6,8 @@ class Pngout < Formula
     url "https://www.jonof.id.au/files/kenutils/pngout-20230322-mac.zip"
     sha256 "2e3eb79345206040ae3a0d0d0ecfe9ad01d92fe5002b8a1676a65632a56840e1"
   else
-    url "https://www.jonof.id.au/files/kenutils/pngout-20200115-linux.tar.gz"
-    sha256 "ac38bba6f0de29033de866538c3afa64341319b695bbe388efbc5fd9e830e928"
+    url "https://www.jonof.id.au/files/kenutils/pngout-20200115-linux-static.tar.gz"
+    sha256 "7a78ea475d65a00981bf418e5dfa3b34e42d6460fb992340802873bb14b08597"
   end
 
   def install
@@ -15,7 +15,7 @@ class Pngout < Formula
       bin.install "pngout"
     else
       arch = Hardware::CPU.arm? ? "aarch64" : "amd64"
-      bin.install "#{arch}/pngout"
+      bin.install "#{arch}/pngout-static" => "pngout"
     end
   end
 
