@@ -37,4 +37,3 @@ class BrewPkg < Formula
     # assert_match "foo.bar.jq", File.read("extract/PackageInfo")
   end
 end
-# Temporary CI edit for the full formula run.
