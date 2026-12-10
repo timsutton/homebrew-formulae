@@ -45,7 +45,7 @@ jobs:
         with:
           stable: true
 
-      - name: Build, install, and test formulae
+      - name: Audit, build, install, and test formulae
         shell: bash
         env:
           CHANGED_FORMULAE: ${{ needs.changes.outputs.formulae }}
@@ -73,6 +73,13 @@ jobs:
             fi
 
             echo "::group::$formula"
+            echo "Running brew audit --formula --strict --online for $formula"
+            if brew audit --formula --strict --online "$formula"; then
+              echo "Strict online audit passed for $formula"
+            else
+              echo "::error::Strict online audit failed for $formula"
+              failed=1
+            fi
             if ! brew install --formula --build-from-source --include-test "${flags[@]}" "$formula" ||
                ! brew test "${flags[@]}" "$formula"; then
               echo "::error::Build, installation, or test failed for $formula"
