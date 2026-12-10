@@ -1,0 +1,111 @@
+name: Homebrew package tests
+
+on: pull_request
+
+permissions:
+  contents: read
+
+concurrency:
+  group: homebrew-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    name: Detect changed packages
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      formulae: ${{ steps.detect.outputs.testing_formulae }}
+      casks: ${{ steps.detect.outputs.testing_casks }}
+      added-casks: ${{ steps.detect.outputs.added_casks }}
+    steps:
+      - name: Set up Homebrew and check out the tap
+        uses: Homebrew/actions/setup-homebrew@b4c226ae32acab42c7c2c0745ad224a1e9958022 # 2026.11.30.1
+        with:
+          stable: true
+
+      - name: Detect formula and cask changes
+        id: detect
+        run: brew test-bot --only-packages-detect
+
+  formulae:
+    name: Formula tests (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.formulae != ''
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # GitHub publishes macOS 27 under its Xcode runner label.
+        os: [macos-26, xcode-27, ubuntu-24.04]
+    steps:
+      - name: Set up Homebrew and check out the tap
+        uses: Homebrew/actions/setup-homebrew@b4c226ae32acab42c7c2c0745ad224a1e9958022 # 2026.11.30.1
+        with:
+          stable: true
+
+      - name: Audit, build, install, and test formulae
+        shell: bash
+        env:
+          CHANGED_FORMULAE: ${{ needs.changes.outputs.formulae }}
+        run: |
+          formulae=$(brew ruby -e '
+            ARGV.fetch(0).split(",").each do |name|
+              formula = Formulary.factory(name)
+              if formula.valid_platform?
+                puts "#{formula.full_name} #{formula.head? ? "head" : "stable"}"
+              else
+                warn "Skipping #{formula.full_name} on this platform"
+              end
+            end
+          ' -- "$CHANGED_FORMULAE")
+          if [[ -z "$formulae" ]]; then
+            echo "No changed formulae support this runner"
+            exit 0
+          fi
+
+          failed=0
+          while read -r formula spec <&3; do
+            flags=()
+            if [[ "$spec" == head ]]; then
+              flags+=(--HEAD)
+            fi
+
+            echo "::group::$formula"
+            echo "Running brew audit --formula --strict --online for $formula"
+            if brew audit --formula --strict --online "$formula"; then
+              echo "Strict online audit passed for $formula"
+            else
+              echo "::error::Strict online audit failed for $formula"
+              failed=1
+            fi
+            if ! brew install --formula --build-from-source --include-test "${flags[@]}" "$formula" ||
+               ! brew test "${flags[@]}" "$formula"; then
+              echo "::error::Build, installation, or test failed for $formula"
+              failed=1
+            fi
+            echo "::endgroup::"
+          done 3<<< "$formulae"
+          exit "$failed"
+
+  casks:
+    name: Cask install and uninstall (macOS)
+    needs: changes
+    if: needs.changes.outputs.casks != ''
+    runs-on: macos-26
+    timeout-minutes: 30
+    steps:
+      - name: Set up Homebrew and check out the tap
+        uses: Homebrew/actions/setup-homebrew@b4c226ae32acab42c7c2c0745ad224a1e9958022 # 2026.11.30.1
+        with:
+          stable: true
+
+      - name: Fetch, audit, install, and uninstall changed casks
+        shell: bash
+        env:
+          TESTING_CASKS: ${{ needs.changes.outputs.casks }}
+          ADDED_CASKS: ${{ needs.changes.outputs.added-casks }}
+        run: |
+          brew test-bot --only-casks --skip-online-checks \
+            --testing-casks="$TESTING_CASKS" --added-casks="$ADDED_CASKS"

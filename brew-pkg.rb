@@ -3,14 +3,24 @@ class BrewPkg < Formula
   homepage "https://github.com/timsutton/brew-pkg"
   url "https://github.com/timsutton/brew-pkg.git", tag:      "v0.1.8",
                                                    revision: "a5566913e13011a094017a62eea50a6280445041"
+  revision 1
 
   head "https://github.com/timsutton/brew-pkg.git", branch: "master"
+
+  depends_on "jq" => :test
+  depends_on :macos
 
   # This is an .rb that must be executable in order for Homebrew to
   # find it with the 'which' method, so we skip_clean
   skip_clean "bin"
 
   def install
+    # Recent Homebrew versions expose these helpers through mixins.
+    inreplace "brew-pkg.rb", "module Homebrew extend self", <<~RUBY.chomp
+      module Homebrew extend self
+        include Utils::Output::Mixin if defined?(Utils::Output::Mixin)
+        include SystemCommand::Helpers if defined?(SystemCommand::Helpers)
+    RUBY
     bin.install "brew-pkg.rb"
   end
 
