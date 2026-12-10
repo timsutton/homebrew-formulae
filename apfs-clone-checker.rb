@@ -27,4 +27,3 @@ class ApfsCloneChecker < Formula
     assert_equal "0", shell_output("#{bin}/clone_checker test_file test_file_duplicated").strip
   end
 end
-# Temporary CI edit for the full formula run.

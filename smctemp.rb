@@ -25,4 +25,3 @@ class Smctemp < Formula
     end
   end
 end
-# Temporary CI edit for the full formula run.
