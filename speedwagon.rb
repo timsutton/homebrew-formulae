@@ -32,3 +32,4 @@ class Speedwagon < Formula
     assert_match version.to_s, shell_output("#{bin}/speedwagon version") unless build.head?
   end
 end
+# Temporary CI edit for the full formula run.
