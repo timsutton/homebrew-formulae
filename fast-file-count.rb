@@ -20,3 +20,4 @@ class FastFileCount < Formula
     assert_equal "foo contains 1 files and 1 directories", shell_output("#{bin}/dircnt #{testdir}").strip
   end
 end
+# Temporary CI edit for the full formula run.

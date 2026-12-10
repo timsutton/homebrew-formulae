@@ -24,3 +24,4 @@ class Pngout < Formula
     assert_path_exists testpath/"out.png"
   end
 end
+# Temporary CI edit for the full formula run.
