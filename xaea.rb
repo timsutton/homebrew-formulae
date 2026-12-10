@@ -47,5 +47,34 @@ class Xaea < Formula
     system bin/"xaea", "inspect", "--verify", testpath/"test.aea"
     system bin/"xaea", "extract", testpath/"test.aea", testpath/"out"
     assert_equal "hello xaea\n", (testpath/"out/T/hello.txt").read
+
+    # Single file to stdout.
+    assert_equal "hello xaea\n",
+                 shell_output("#{bin}/xaea cat #{testpath}/test.aea T/hello.txt")
+
+    # Non-default LZMA decoders must produce identical results.
+    system bin/"xaea", "inspect", "--verify", "--decoder", "liblzma", testpath/"test.aea"
+    system bin/"xaea", "extract", "--decoder", "liblzma", testpath/"test.aea", testpath/"out-liblzma"
+    assert_equal "hello xaea\n", (testpath/"out-liblzma/T/hello.txt").read
+
+    # Uncompressed output works everywhere.
+    system bin/"xaea", "extract", "--no-compress", testpath/"test.aea", testpath/"out-plain"
+    assert_equal "hello xaea\n", (testpath/"out-plain/T/hello.txt").read
+
+    if OS.mac?
+      # Apple's libcompression LZMA decoder.
+      system bin/"xaea", "extract", "--decoder", "libcompression",
+             testpath/"test.aea", testpath/"out-libcompression"
+      assert_equal "hello xaea\n", (testpath/"out-libcompression/T/hello.txt").read
+
+      # decmpfs output algorithms; lz4 falls back to lzbitmap on pre-27
+      # kernels, and files this small may be stored plain, so only the
+      # round-tripped content is asserted.
+      %w[lzbitmap lzfse lz4].each do |algo|
+        system bin/"xaea", "extract", "--compress-algo", algo,
+               testpath/"test.aea", testpath/"out-#{algo}"
+        assert_equal "hello xaea\n", (testpath/"out-#{algo}/T/hello.txt").read
+      end
+    end
   end
 end
