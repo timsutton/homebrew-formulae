@@ -37,7 +37,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-26, ubuntu-24.04]
+        # GitHub publishes macOS 27 under its Xcode runner label.
+        os: [macos-26, xcode-27, ubuntu-24.04]
     steps:
       - name: Set up Homebrew and check out the tap
         uses: Homebrew/actions/setup-homebrew@b4c226ae32acab42c7c2c0745ad224a1e9958022 # 2026.11.30.1
