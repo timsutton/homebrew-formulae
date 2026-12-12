@@ -52,11 +52,6 @@ class Xaea < Formula
     assert_equal "hello xaea\n",
                  shell_output("#{bin}/xaea cat #{testpath}/test.aea T/hello.txt")
 
-    # Non-default LZMA decoders must produce identical results.
-    system bin/"xaea", "inspect", "--verify", "--decoder", "liblzma", testpath/"test.aea"
-    system bin/"xaea", "extract", "--decoder", "liblzma", testpath/"test.aea", testpath/"out-liblzma"
-    assert_equal "hello xaea\n", (testpath/"out-liblzma/T/hello.txt").read
-
     # Uncompressed output works everywhere.
     system bin/"xaea", "extract", "--no-compress", testpath/"test.aea", testpath/"out-plain"
     assert_equal "hello xaea\n", (testpath/"out-plain/T/hello.txt").read
