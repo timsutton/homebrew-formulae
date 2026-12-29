@@ -1,0 +1,85 @@
+name: Publish bottles
+
+# Publishes the bottles that formulae.yml built for a pull request to this
+# repository's releases, then pushes the pull request's commits and the updated
+# bottle block to master. Run it instead of merging the pull request.
+on:
+  workflow_dispatch:
+    inputs:
+      pull_request:
+        description: Pull request number
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: publish
+
+jobs:
+  publish:
+    name: Publish bottles and merge
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      actions: read
+      attestations: write
+      checks: read
+      contents: write
+      id-token: write
+      issues: read
+      pull-requests: write
+      statuses: read
+    steps:
+      # brew pr-pull does not check this itself.
+      - name: Require passing checks
+        id: checks
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PULL_REQUEST: ${{ inputs.pull_request }}
+        run: |
+          head_sha=$(gh pr view "$PULL_REQUEST" --json headRefOid --jq .headRefOid)
+          gh pr checks "$PULL_REQUEST"
+          echo "head_sha=$head_sha" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Homebrew and check out the tap
+        uses: Homebrew/actions/setup-homebrew@b4c226ae32acab42c7c2c0745ad224a1e9958022 # 2026.11.30.1
+        with:
+          stable: true
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Set up git
+        id: git
+        uses: Homebrew/actions/git-user-config@b4c226ae32acab42c7c2c0745ad224a1e9958022 # 2026.11.30.1
+
+      - name: Pull bottles
+        id: pull
+        env:
+          HOMEBREW_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HOMEBREW_GIT_COMMITTER_NAME: ${{ steps.git.outputs.name }}
+          HOMEBREW_GIT_COMMITTER_EMAIL: ${{ steps.git.outputs.email }}
+          PULL_REQUEST: ${{ inputs.pull_request }}
+          HEAD_SHA: ${{ steps.checks.outputs.head_sha }}
+        run: |
+          brew pr-pull --debug --no-upload --retain-bottle-dir --workflows=formulae.yml \
+            --tap="$GITHUB_REPOSITORY" --head-sha="$HEAD_SHA" "$PULL_REQUEST"
+
+      - name: Attest build provenance
+        if: steps.pull.outputs.bottle_path
+        uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: ${{ steps.pull.outputs.bottle_path }}/*.tar.gz
+
+      - name: Upload bottles
+        if: steps.pull.outputs.bottle_path
+        working-directory: ${{ steps.pull.outputs.bottle_path }}
+        env:
+          HOMEBREW_GITHUB_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          HOMEBREW_GIT_COMMITTER_NAME: ${{ steps.git.outputs.name }}
+          HOMEBREW_GIT_COMMITTER_EMAIL: ${{ steps.git.outputs.email }}
+        run: brew pr-upload --debug
+
+      - name: Push commits
+        uses: Homebrew/actions/git-try-push@b4c226ae32acab42c7c2c0745ad224a1e9958022 # 2026.11.30.1
+        with:
+          branch: master
