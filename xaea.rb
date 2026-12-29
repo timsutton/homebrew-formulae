@@ -6,6 +6,13 @@ class Xaea < Formula
   license "MIT"
   head "https://github.com/timsutton/xaea.git", branch: "main"
 
+  bottle do
+    root_url "https://github.com/timsutton/homebrew-formulae/releases/download/xaea-0.3.2"
+    sha256 cellar: :any_skip_relocation, arm64_tahoe:  "02586f410e45fac06de077c0dcf93e7ad1f7fc930871a21c1968e3799e75a60b"
+    sha256 cellar: :any,                 arm64_linux:  "d5128eddc30a3116218d53dfbc54eddf910741fe01a6f04e9f718b87aafba68b"
+    sha256 cellar: :any,                 x86_64_linux: "ead8ea58bab28f24fe1ff1b69857c136e75a3f94131e02ffbcdeebdd6fd1d089"
+  end
+
   depends_on "rust" => :build
 
   deny_network_access!
