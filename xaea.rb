@@ -1,8 +1,8 @@
 class Xaea < Formula
   desc "Extract Xcode AEA archives fast"
   homepage "https://github.com/timsutton/xaea"
-  url "https://github.com/timsutton/xaea/archive/refs/tags/v0.3.1.tar.gz"
-  sha256 "57087b6ea6f72d99569b6a5905fe8d43e77dc5b82e15ce98a3b3f60ddd0a8788"
+  url "https://github.com/timsutton/xaea/archive/refs/tags/v0.3.2.tar.gz"
+  sha256 "0411ff2f06aead29586ee3e2d2f700e63be8f3b0746a15fe00f237c6d4b1e5ee"
   license "MIT"
   head "https://github.com/timsutton/xaea.git", branch: "main"
 
